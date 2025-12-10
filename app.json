@@ -13,14 +13,23 @@
       "backgroundColor": "#ffffff"
     },
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "config": {
+        "googleMapsApiKey": "AIzaSyBvOkBwJcTjDqYqgqHqHqHqHqHqHqHqHqHq"
+      }
     },
     "android": {
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#ffffff"
       },
-      "edgeToEdgeEnabled": true
+      "edgeToEdgeEnabled": true,
+      "package": "com.anonymous.frontend",
+      "config": {
+        "googleMaps": {
+          "apiKey": "AIzaSyBvOkBwJcTjDqYqgqHqHqHqHqHqHqHqHqHq"
+        }
+      }
     },
     "web": {
       "favicon": "./assets/favicon.png"
