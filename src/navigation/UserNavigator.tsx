@@ -31,11 +31,15 @@ const UserNavigator = () => {
       console.log('Ride update received:', data);
 
       const status = (data.status || data.type || '').toUpperCase();
+
+      // The backend (server/) sends driver info inside 'ride' property
+      const rideInfo = data.ride || {};
       const driverData = data.driver || {
-        name: data.driverName,
-        vehicle_model: data.vehicleModel,
-        vehicle_number: data.vehiclePlateNumber,
-        rating: data.driverRating
+        name: rideInfo.driverName,
+        vehicle_model: rideInfo.vehicleModel,
+        vehicle_number: rideInfo.vehiclePlateNumber,
+        rating: rideInfo.driverRating,
+        phone: rideInfo.driverPhone
       };
 
       if (status === 'ACCEPTED' || status === 'RIDE_ACCEPTED') {
@@ -86,7 +90,8 @@ const UserNavigator = () => {
         <Stack.Screen name="App" component={UserTabNavigator} options={{ headerShown: false }} />
         <Stack.Screen name="Search" component={SearchScreen} options={{ title: 'Create a Ride' }} />
         <Stack.Screen name="MapSelection" component={MapSelectionScreen} options={{ title: 'Select Locations' }} />
-        <Stack.Screen name="Booking" component={BookingScreen} options={{ title: 'Booking Details' }} />
+        <Stack.Screen name="Booking" component={BookingScreen} options={{ title: 'Details' }} />
+
         <Stack.Screen name="BookingDetails" component={BookingDetailsScreen} options={{ headerShown: false }} />
         <Stack.Screen name="WaitingForDriver" component={WaitingForDriverScreen} options={{ headerShown: false }} />
         <Stack.Screen name="DriverDetails" component={DriverDetailsScreen} options={{ headerShown: false }} />

@@ -1,10 +1,11 @@
 import React from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Image } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import MapView, { PROVIDER_GOOGLE, Marker } from 'react-native-maps';
 import MapViewDirections from 'react-native-maps-directions';
 import { GOOGLE_MAPS_API_KEY } from '../../config/constants';
 import { rideAPI } from '../../api/rideAPI';
+import useRideStore from '../../store/rideStore';
 
 interface VehicleOption {
   vehicle: string;
@@ -14,6 +15,7 @@ interface VehicleOption {
 
 const BookingScreen = ({ navigation, route }: any) => {
   const { pickup, dropoff } = route.params;
+  const { setRide } = useRideStore();
   console.log('Pickup:', pickup);
   console.log('Dropoff:', dropoff);
   const [distance, setDistance] = React.useState(0);
@@ -23,12 +25,14 @@ const BookingScreen = ({ navigation, route }: any) => {
   const [vehicleOptions, setVehicleOptions] = React.useState<VehicleOption[]>([]);
   const [cheapestOption, setCheapestOption] = React.useState<VehicleOption | null>(null);
 
-  const vehicleEmojis = {
-    Cab: '🚗',
-    Bike: '🏍️',
-    Auto: '🛺',
-    BikeLite: '🛵',
-    Parcel: '📦',
+  const getVehicleImage = (vehicle: string) => {
+    const type = vehicle.toLowerCase();
+    if (type.includes('cab') || type.includes('car')) return require('../../../assets/cab_icon.png');
+    if (type.includes('bike-lite') || type.includes('bike_lite')) return require('../../../assets/bike_lite_icon.png');
+    if (type.includes('bike')) return require('../../../assets/bike_icon.png');
+    if (type.includes('auto')) return require('../../../assets/auto_icon.png');
+    if (type.includes('parcel')) return require('../../../assets/parcel_icon.png');
+    return require('../../../assets/cab_icon.png');
   };
 
   // Placeholder for rider's distance from booker (e.g., 3-5km radius)
@@ -43,7 +47,7 @@ const BookingScreen = ({ navigation, route }: any) => {
           const fareEstimates = await rideAPI.getFare(distance * 1000, duration * 60);
 
           // Define the desired order
-          const vehicleOrder = ['auto', 'bike', 'bike_lite', 'cab'];
+          const vehicleOrder = ['auto', 'bike', 'bike_lite', 'cab', 'parcel'];
 
           // Map and Filter the response
           const options: VehicleOption[] = fareEstimates
@@ -68,7 +72,7 @@ const BookingScreen = ({ navigation, route }: any) => {
                 estimatedTime: estimatedTime
               };
             })
-            .sort((a, b) => {
+            .sort((a: VehicleOption, b: VehicleOption) => {
               const orderA = vehicleOrder.indexOf(a.vehicle.toLowerCase().replace('-', '_'));
               const orderB = vehicleOrder.indexOf(b.vehicle.toLowerCase().replace('-', '_'));
               return orderA - orderB;
@@ -129,12 +133,13 @@ const BookingScreen = ({ navigation, route }: any) => {
               style={[
                 styles.vehicleContainer,
                 selectedVehicle === option.vehicle && styles.selectedVehicleContainer,
-                cheapestOption && option.vehicle === cheapestOption.vehicle && styles.cheapestVehicleContainer,
+                cheapestOption && option.vehicle === cheapestOption.vehicle && !(selectedVehicle === option.vehicle) && styles.cheapestVehicleContainer,
               ]}
               onPress={() => setSelectedVehicle(option.vehicle)}
+              activeOpacity={0.7}
             >
               <View style={styles.vehicleInfo}>
-                <Text style={styles.vehicleEmoji}>{vehicleEmojis[option.vehicle as keyof typeof vehicleEmojis]}</Text>
+                <Image source={getVehicleImage(option.vehicle)} style={{ width: 40, height: 40, marginRight: 10 }} resizeMode="contain" />
                 <View>
                   <Text style={styles.vehicleName}>{option.vehicle}</Text>
                   <Text style={styles.arrivalTime}>Rider arrives in {option.estimatedTime ? option.estimatedTime.toFixed(0) : '0'} min</Text>
@@ -161,6 +166,16 @@ const BookingScreen = ({ navigation, route }: any) => {
 
             console.log('Sending ride data:', rideData);
             const newRide = await rideAPI.createRide(rideData);
+
+            // Update global store so UserNavigator can subscribe to the correct channel
+            setRide({
+              id: newRide.id,
+              pickup_address: newRide.pickupLocation || pickup.address,
+              dropoff_address: newRide.dropoffLocation || dropoff.address,
+              estimated_fare: newRide.fare || rideData.fare,
+              status: 'SEARCHING'
+            });
+
             navigation.navigate('WaitingForDriver', { ride: newRide });
           } catch (error) {
             console.error('Failed to create ride:', error);
@@ -202,8 +217,9 @@ const styles = StyleSheet.create({
     borderRadius: 8,
   },
   selectedVehicleContainer: {
+    backgroundColor: '#FFE5E0', // Very light orange/active color
     borderColor: '#FF5722',
-    borderWidth: 2,
+    borderWidth: 1,
   },
   cheapestVehicleContainer: {
     backgroundColor: '#FFF3E0', // Light orange background
