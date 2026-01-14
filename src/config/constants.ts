@@ -6,4 +6,7 @@ export const MSG91_TOKEN_AUTH = '479641TJcCsAjb6927e95aP1'; // TODO: Replace wit
 export const MSG91_AUTH_KEY = '479641AVTLJzaJqR66927e905P1';
 
 // Biometric Authentication Configuration
-export const BIOMETRIC_AUTH_ENABLED = true; // Set to false to disable biometric authentication
+export const BIOMETRIC_AUTH_ENABLED = false; // Set to false to disable biometric authentication
+
+// Backend API URL
+export const API_URL = 'https://ride-andhra-unified-db.onrender.com';

@@ -4,7 +4,7 @@ import { View, Image, StyleSheet } from 'react-native';
 const SplashScreen = () => {
   return (
     <View style={styles.container}>
-      <Image source={require('../../assets/namelogorideandhra.png')} style={styles.logo} />
+      <Image source={require('../../assets/icon.png')} style={styles.logo} />
     </View>
   );
 };

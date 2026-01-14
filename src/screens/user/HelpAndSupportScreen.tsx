@@ -1,24 +1,51 @@
 import React from 'react';
-import { View, Text, StyleSheet, SafeAreaView, ScrollView, TouchableOpacity } from 'react-native';
+import { View, Text, StyleSheet, SafeAreaView, ScrollView, TouchableOpacity, Linking } from 'react-native';
 import { FontAwesome } from '@expo/vector-icons';
 
 
 const HelpAndSupportScreen = ({ navigation }: any) => {
+  const handleContactUs = async () => {
+    const email = 'help.rideandhra@gmail.com';
+    const subject = 'Support Request from RideAndhra App';
+    const url = `mailto:${email}?subject=${encodeURIComponent(subject)}`;
+
+    const canOpen = await Linking.canOpenURL(url);
+    if (canOpen) {
+      await Linking.openURL(url);
+    } else {
+      alert('Unable to open email app');
+    }
+  };
+
+  const handleCallUs = async () => {
+    const phoneNumber = 'tel:8374277617';
+
+    const canOpen = await Linking.canOpenURL(phoneNumber);
+    if (canOpen) {
+      await Linking.openURL(phoneNumber);
+    } else {
+      alert('Unable to open phone app');
+    }
+  };
+
   const supportOptions = [
     {
       title: 'Contact Us',
       icon: 'envelope',
-      content: 'For any support, email us at support@rideandhra.com',
+      content: 'For any support, email us at help.rideandhra@gmail.com',
+      onPress: handleContactUs,
     },
     {
       title: 'Call Us',
       icon: 'phone',
-      content: 'Call us at +91 1234567890 for immediate assistance.',
+      content: 'Call us at +91 8374277617 for immediate assistance.',
+      onPress: handleCallUs,
     },
     {
       title: 'FAQs',
       icon: 'question-circle',
       content: 'Check out our frequently asked questions for quick answers.',
+      onPress: () => { },
     },
   ];
 
@@ -26,15 +53,15 @@ const HelpAndSupportScreen = ({ navigation }: any) => {
     <SafeAreaView style={styles.container}>
       <ScrollView>
         <View style={styles.header}>
-              <TouchableOpacity onPress={() => navigation.goBack()}>
-                    <FontAwesome name="arrow-left" size={20} color="#333" />
-                  </TouchableOpacity>
+          <TouchableOpacity onPress={() => navigation.goBack()}>
+            <FontAwesome name="arrow-left" size={20} color="#333" />
+          </TouchableOpacity>
           <Text style={styles.headerTitle}>Help & Support</Text>
         </View>
 
         <View style={styles.content}>
           {supportOptions.map((option, index) => (
-            <TouchableOpacity key={index} style={styles.optionCard}>
+            <TouchableOpacity key={index} style={styles.optionCard} onPress={option.onPress}>
               <FontAwesome name={option.icon as any} size={24} color="#FF5722" />
               <View style={styles.optionTextContainer}>
                 <Text style={styles.optionTitle}>{option.title}</Text>

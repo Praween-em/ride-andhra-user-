@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { StyleSheet } from 'react-native';
-import { Box, Text, Button, Heading, VStack, Spinner, Card, HStack } from 'native-base';
+import { View, Text, StyleSheet, TouchableOpacity, ActivityIndicator, ScrollView, Image } from 'react-native';
 import LottieView from 'lottie-react-native';
 import socket from '../../api/socket';
 import { rideAPI } from '../../api/rideAPI';
@@ -32,65 +31,138 @@ const WaitingForDriverScreen = ({ route, navigation }: any) => {
   };
 
   return (
-    <Box flex={1} bg="coolGray.100" p={4} justifyContent="center">
-      <Card bg="white" rounded="lg" p={6}>
-        <VStack space={6} alignItems="center">
-          <Heading size="lg" textAlign="center">
-            Waiting for Driver
-          </Heading>
+    <View style={styles.container}>
+      <ScrollView contentContainerStyle={styles.scrollContent}>
+        <View style={styles.card}>
+          <Text style={styles.heading}>Waiting for Driver</Text>
 
-          <LottieView
-            source={require('../../../assets/delivery motorbike.json')}
-            autoPlay
-            loop
-            style={styles.lottie}
-          />
+          <View style={styles.animationContainer}>
+            <LottieView
+              source={{ uri: 'https://lottie.host/ab5ba586-78ca-44ea-b2e7-9a3e64781017/AByInMd7Tg.lottie' }}
+              autoPlay
+              loop
+              speed={2}
+              style={{ width: 250, height: 250 }}
+            />
+            <Text style={styles.searchingText}>Searching...</Text>
+          </View>
 
-          <HStack space={3} alignItems="center">
-            <Spinner accessibilityLabel="Searching for driver" />
-            <Text fontSize="md" color="coolGray.600">
-              {displayStatus}
-            </Text>
-          </HStack>
+          <View style={styles.statusContainer}>
+            <ActivityIndicator size="small" color="#FF5722" />
+            <Text style={styles.statusText}>{displayStatus}</Text>
+          </View>
 
           {ride && (
-            <VStack space={3} w="100%" mt={4}>
-              <Box>
-                <Text fontSize="sm" color="coolGray.500">From</Text>
-                <Text fontSize="md" fontWeight="bold">{ride.pickup_address}</Text>
-              </Box>
-              <Box>
-                <Text fontSize="sm" color="coolGray.500">To</Text>
-                <Text fontSize="md" fontWeight="bold">{ride.dropoff_address}</Text>
-              </Box>
-              <Box>
-                <Text fontSize="sm" color="coolGray.500">Estimated Fare</Text>
-                <Text fontSize="md" fontWeight="bold">₹{ride.estimated_fare}</Text>
-              </Box>
-            </VStack>
+            <View style={styles.rideDetails}>
+              <View style={styles.detailItem}>
+                <Text style={styles.detailLabel}>From</Text>
+                <Text style={styles.detailValue}>{ride.pickupLocation || 'N/A'}</Text>
+              </View>
+              <View style={styles.detailItem}>
+                <Text style={styles.detailLabel}>To</Text>
+                <Text style={styles.detailValue}>{ride.dropoffLocation || 'N/A'}</Text>
+              </View>
+              <View style={styles.detailItem}>
+                <Text style={styles.detailLabel}>Estimated Fare</Text>
+                <Text style={styles.detailValue}>₹{ride.fare || ride.estimated_fare || '0.00'}</Text>
+              </View>
+            </View>
           )}
 
-          <Button
+          <TouchableOpacity
             onPress={handleCancelRide}
-            colorScheme="danger"
-            w="100%"
-            mt={4}
-            size="lg"
+            style={styles.cancelButton}
           >
-            Cancel Ride
-          </Button>
-
-
-        </VStack>
-      </Card>
-    </Box>
+            <Text style={styles.cancelButtonText}>Cancel Ride</Text>
+          </TouchableOpacity>
+        </View>
+      </ScrollView>
+    </View>
   );
 };
 
 const styles = StyleSheet.create({
-  lottie: {
-    width: 200,
-    height: 200,
+  container: {
+    flex: 1,
+    backgroundColor: '#f3f4f6',
+  },
+  scrollContent: {
+    flexGrow: 1,
+    justifyContent: 'center',
+    padding: 16,
+  },
+  card: {
+    backgroundColor: 'white',
+    borderRadius: 12,
+    padding: 24,
+    alignItems: 'center',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 3,
+  },
+  heading: {
+    fontSize: 24,
+    fontWeight: 'bold',
+    textAlign: 'center',
+    marginBottom: 24,
+  },
+  animationContainer: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginVertical: 24,
+    height: 250,
+    width: 250,
+  },
+  searchingText: {
+    marginTop: 16,
+    fontSize: 16,
+    color: '#6b7280',
+    fontWeight: '500',
+  },
+  statusContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginTop: 24,
+    marginBottom: 16,
+  },
+  statusText: {
+    fontSize: 16,
+    color: '#6b7280',
+    marginLeft: 12,
+  },
+  rideDetails: {
+    width: '100%',
+    marginTop: 16,
+    gap: 12,
+  },
+  detailItem: {
+    marginBottom: 12,
+  },
+  detailLabel: {
+    fontSize: 14,
+    color: '#6b7280',
+    marginBottom: 4,
+  },
+  detailValue: {
+    fontSize: 16,
+    fontWeight: 'bold',
+    color: '#111827',
+  },
+  cancelButton: {
+    backgroundColor: '#ef4444',
+    borderRadius: 8,
+    paddingVertical: 16,
+    paddingHorizontal: 24,
+    width: '100%',
+    marginTop: 24,
+    alignItems: 'center',
+  },
+  cancelButtonText: {
+    color: 'white',
+    fontSize: 18,
+    fontWeight: 'bold',
   },
 });
 

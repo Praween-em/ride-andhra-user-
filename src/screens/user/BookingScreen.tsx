@@ -18,7 +18,7 @@ const BookingScreen = ({ navigation, route }: any) => {
   console.log('Dropoff:', dropoff);
   const [distance, setDistance] = React.useState(0);
   const [duration, setDuration] = React.useState(0);
-  const [selectedVehicle, setSelectedVehicle] = React.useState('Bike');
+  const [selectedVehicle, setSelectedVehicle] = React.useState('Auto');
 
   const [vehicleOptions, setVehicleOptions] = React.useState<VehicleOption[]>([]);
   const [cheapestOption, setCheapestOption] = React.useState<VehicleOption | null>(null);
@@ -27,8 +27,8 @@ const BookingScreen = ({ navigation, route }: any) => {
     Cab: '🚗',
     Bike: '🏍️',
     Auto: '🛺',
-    'Bike-lite': '🛵',
-    parcel: '📦',
+    BikeLite: '🛵',
+    Parcel: '📦',
   };
 
   // Placeholder for rider's distance from booker (e.g., 3-5km radius)
@@ -37,31 +37,56 @@ const BookingScreen = ({ navigation, route }: any) => {
 
   React.useEffect(() => {
     if (distance > 0 && duration > 0) {
-      const vehicleTypes = ['Cab', 'Bike', 'Auto', 'Bike-lite'];
       const getVehicleOptions = async () => {
-        const options = await Promise.all(
-          vehicleTypes.map(async (vehicle) => {
-            try {
-              const fareData = await rideAPI.getFare(distance * 1000, duration * 60, vehicle);
+        try {
+          // Call the fare-estimate endpoint once to get all vehicle fares
+          const fareEstimates = await rideAPI.getFare(distance * 1000, duration * 60);
+
+          // Define the desired order
+          const vehicleOrder = ['auto', 'bike', 'bike_lite', 'cab'];
+
+          // Map and Filter the response
+          const options: VehicleOption[] = fareEstimates
+            .filter((estimate: any) => vehicleOrder.includes(estimate.vehicleType.toLowerCase()))
+            .map((estimate: any) => {
               let estimatedTime = (riderDistance / averageRiderSpeed) * 60; // in minutes
-              if (vehicle === 'Cab' || vehicle === 'Taxi' || vehicle === 'Auto') {
+              const vehicleType = estimate.vehicleType.toLowerCase();
+
+              // Add extra time for certain vehicle types
+              if (vehicleType === 'cab' || vehicleType === 'car' || vehicleType === 'auto') {
                 estimatedTime += 4;
               }
-              return { vehicle, cost: fareData.fare, estimatedTime };
-            } catch (error) {
-              console.error(`Error fetching fare for ${vehicle}:`, error);
-              return null;
-            }
-          })
-        );
-        const validOptions = options.filter(option => option !== null) as VehicleOption[];
-        setVehicleOptions(validOptions);
-        if (validOptions.length > 0) {
-          const cheapest = validOptions.reduce((prev, current) =>
-            prev.cost < current.cost ? prev : current
-          );
-          setCheapestOption(cheapest);
-        } else {
+
+              // Normalize vehicle type for display
+              // 'bike_lite' -> 'Bike-lite', 'auto' -> 'Auto', etc.
+              const displayVehicle = vehicleType === 'bike_lite' ? 'Bike-lite' :
+                vehicleType.charAt(0).toUpperCase() + vehicleType.slice(1);
+
+              return {
+                vehicle: displayVehicle,
+                cost: estimate.fare || 0,
+                estimatedTime: estimatedTime
+              };
+            })
+            .sort((a, b) => {
+              const orderA = vehicleOrder.indexOf(a.vehicle.toLowerCase().replace('-', '_'));
+              const orderB = vehicleOrder.indexOf(b.vehicle.toLowerCase().replace('-', '_'));
+              return orderA - orderB;
+            });
+
+          setVehicleOptions(options);
+
+          if (options.length > 0) {
+            const cheapest = options.reduce((prev, current) =>
+              prev.cost < current.cost ? prev : current
+            );
+            setCheapestOption(cheapest);
+          } else {
+            setCheapestOption(null);
+          }
+        } catch (error) {
+          console.error('Error fetching fare estimates:', error);
+          setVehicleOptions([]);
           setCheapestOption(null);
         }
       };
@@ -96,7 +121,7 @@ const BookingScreen = ({ navigation, route }: any) => {
         />
       </MapView>
       <View style={styles.detailsContainer}>
-        <Text style={styles.distanceText}>Distance: {distance.toFixed(2)} km</Text>
+        <Text style={styles.distanceText}>Distance: {distance ? distance.toFixed(2) : '0.00'} km</Text>
         <ScrollView>
           {vehicleOptions.map((option) => (
             <TouchableOpacity
@@ -112,26 +137,27 @@ const BookingScreen = ({ navigation, route }: any) => {
                 <Text style={styles.vehicleEmoji}>{vehicleEmojis[option.vehicle as keyof typeof vehicleEmojis]}</Text>
                 <View>
                   <Text style={styles.vehicleName}>{option.vehicle}</Text>
-                  <Text style={styles.arrivalTime}>Rider arrives in {option.estimatedTime.toFixed(0)} min</Text>
+                  <Text style={styles.arrivalTime}>Rider arrives in {option.estimatedTime ? option.estimatedTime.toFixed(0) : '0'} min</Text>
                 </View>
               </View>
-              <Text style={styles.costText}>₹{option.cost.toFixed(2)}</Text>
+              <Text style={styles.costText}>₹{option.cost ? option.cost.toFixed(2) : '0.00'}</Text>
             </TouchableOpacity>
           ))}
         </ScrollView>
         <TouchableOpacity style={styles.button} onPress={async () => {
           try {
             const rideData: any = {};
-            rideData.pickup_latitude = pickup.lat;
-            rideData.pickup_longitude = pickup.lng;
-            rideData.pickup_address = pickup.address;
-            rideData.dropoff_latitude = dropoff.lat;
-            rideData.dropoff_longitude = dropoff.lng;
-            rideData.dropoff_address = dropoff.address;
+            // Use camelCase field names to match backend DTO
+            rideData.pickupLatitude = pickup.lat;
+            rideData.pickupLongitude = pickup.lng;
+            rideData.pickupLocation = pickup.address;
+            rideData.dropoffLatitude = dropoff.lat;
+            rideData.dropoffLongitude = dropoff.lng;
+            rideData.dropoffLocation = dropoff.address;
             rideData.fare = vehicleOptions.find(v => v.vehicle === selectedVehicle)?.cost;
             rideData.distance = distance;
             rideData.duration = Math.round(duration);
-            rideData.vehicle_type = selectedVehicle;
+            rideData.vehicleType = selectedVehicle.toLowerCase().replace('-', '_');
 
             console.log('Sending ride data:', rideData);
             const newRide = await rideAPI.createRide(rideData);
@@ -140,7 +166,7 @@ const BookingScreen = ({ navigation, route }: any) => {
             console.error('Failed to create ride:', error);
           }
         }}>
-          <Text style={styles.buttonText}>Book Now</Text>
+          <Text style={styles.buttonText}>Send Ride Request</Text>
         </TouchableOpacity>
       </View>
     </SafeAreaView>

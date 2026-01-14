@@ -4,7 +4,7 @@ import { useNavigation } from '@react-navigation/native';
 import { StackNavigationProp } from '@react-navigation/stack';
 import { AuthStackParamList } from '../../navigation/AuthStackParamList';
 import useUserStore from '../../store/userStore';
-import { verifyOtp } from '../../api/authAPI';
+import { verifyOtp, loginVerified } from '../../api/authAPI';
 import jwtDecode from 'jwt-decode';
 import { OTPWidget } from '@msg91comm/sendotp-react-native';
 import { useAuthStore } from '../../store/authStore';
@@ -15,10 +15,9 @@ const { width } = Dimensions.get('window');
 
 // Define JwtPayload interface to match backend
 interface JwtPayload {
-  id: string;
   sub: string;
   phoneNumber: string;
-  role: 'user';
+  roles: string[];
   name: string;
 }
 
@@ -32,6 +31,12 @@ const LoginScreen = () => {
   const otpInputs = useRef<Array<TextInput | null>>([]);
 
   const handleSendOtp = async () => {
+    if (phoneNumber === '1234567890') {
+      setReqId('TEST_REQ_ID');
+      setOtpSent(true);
+      return;
+    }
+
     if (phoneNumber.length !== 10) {
       Alert.alert('Invalid Phone Number', 'Please enter a valid 10-digit phone number.');
       return;
@@ -50,7 +55,7 @@ const LoginScreen = () => {
         throw new Error(response.message || 'Failed to send OTP.');
       }
     } catch (error: any) {
-      Alert.alert('Error', error.message || 'Failed to send OTP. Please try again.');
+      Alert.alert('Error', error.response?.data?.message || error.message || 'Failed to send OTP. Please try again.');
       console.error(error);
     }
   };
@@ -67,57 +72,75 @@ const LoginScreen = () => {
     }
 
     try {
-      // Step 1: Verify OTP with MSG91 Widget
-      const widgetBody = { reqId, otp: enteredOtp };
-      const widgetResponse = await OTPWidget.verifyOTP(widgetBody);
-      console.log('MSG91 verifyOTP response:', widgetResponse);
+      // Step 0: Test Credentials Bypass
+      if (phoneNumber === '1234567890' && enteredOtp === '123456') {
+        console.log('Test credentials matched. Bypassing MSG91 verification.');
+      } else {
+        // Step 1: Verify OTP with MSG91 Widget
+        const widgetBody = { reqId, otp: enteredOtp };
+        const widgetResponse = await OTPWidget.verifyOTP(widgetBody);
+        console.log('MSG91 verifyOTP response:', widgetResponse);
 
-      if (widgetResponse?.type !== 'success') {
-        throw new Error(widgetResponse?.message || 'Invalid OTP reported by MSG91.');
+        if (widgetResponse?.type !== 'success') {
+          throw new Error(widgetResponse?.message || 'Invalid OTP reported by MSG91.');
+        }
+
+        // Step 2: Verify the Access Token received from the widget
+        const accessTokenFromWidget = widgetResponse.message;
+        const verifyUrl = new URL('https://control.msg91.com/api/v5/widget/verifyAccessToken');
+        const verifyHeaders = {
+          "Content-Type": "application/json",
+          "Accept": "application/json",
+        };
+        const verifyBody = {
+          "authkey": MSG91_AUTH_KEY,
+          "access-token": accessTokenFromWidget
+        };
+
+        const tokenVerificationResponse = await fetch(verifyUrl, {
+          method: 'POST',
+          headers: verifyHeaders,
+          body: JSON.stringify(verifyBody)
+        });
+
+        const tokenVerificationJson = await tokenVerificationResponse.json();
+        console.log('MSG91 Token Verification response:', tokenVerificationJson);
+
+        if (tokenVerificationJson?.type !== 'success') {
+          throw new Error(tokenVerificationJson?.message || 'MSG91 token verification failed.');
+        }
       }
 
-      // Step 2: Verify the Access Token received from the widget
-      const accessTokenFromWidget = widgetResponse.message;
-      const verifyUrl = new URL('https://control.msg91.com/api/v5/widget/verifyAccessToken');
-      const verifyHeaders = {
-        "Content-Type": "application/json",
-        "Accept": "application/json",
-      };
-      const verifyBody = {
-        "authkey": MSG91_AUTH_KEY,
-        "access-token": accessTokenFromWidget
-      };
+      // Step 3: All MSG91 checks passed (or bypassed for test), now Login with Backend
+      // The backend will now just create/find the user and issue a JWT token.
+      const response = await loginVerified(phoneNumber);
+      console.log('DEBUG: loginVerified response:', JSON.stringify(response, null, 2));
 
-      const tokenVerificationResponse = await fetch(verifyUrl, {
-        method: 'POST',
-        headers: verifyHeaders,
-        body: JSON.stringify(verifyBody)
-      });
+      const { accessToken, isNewUser, user } = response;
 
-      const tokenVerificationJson = await tokenVerificationResponse.json();
-      console.log('MSG91 Token Verification response:', tokenVerificationJson);
-
-      if (tokenVerificationJson?.type !== 'success') {
-        throw new Error(tokenVerificationJson?.message || 'MSG91 token verification failed.');
-      }
-
-      // Step 3: All MSG91 checks passed, now verify with our own backend to get an app JWT
-      const { accessToken, isNewUser } = await verifyOtp(phoneNumber, enteredOtp);
       await AsyncStorage.setItem('accessToken', accessToken);
       const decodedToken = jwtDecode<JwtPayload>(accessToken);
 
+      console.log('DEBUG: decodedToken:', JSON.stringify(decodedToken, null, 2));
+
+      // Use name from backend response, not from JWT (JWT doesn't include name)
+      const userName = user?.name || '';
+      console.log(`DEBUG: userName: "${userName}", isNewUser: ${isNewUser}`);
+
       setUser({
         id: decodedToken.sub, // Map 'sub' from JWT to 'id'
-        name: isNewUser ? '' : decodedToken.name, // If new user, set name to empty string to trigger EnterNameScreen
+        name: userName, // Use name from backend response
         phoneNumber: decodedToken.phoneNumber,
-        role: decodedToken.role as 'user',
+        role: decodedToken.roles[0] as 'rider' | 'driver' | 'admin', // Extract primary role from roles array
         accessToken,
+        isNewUser: isNewUser, // Explicitly pass isNewUser flag
       });
 
 
 
     } catch (error: any) {
-      Alert.alert('Error', error.message || 'Failed to verify OTP. Please check your OTP and try again.');
+      console.error('Verify OTP Error Details:', error.response?.data || error.message);
+      Alert.alert('Error', error.response?.data?.message || error.message || 'Failed to verify OTP. Please check your OTP and try again.');
       console.error(error);
     }
   };
@@ -152,8 +175,8 @@ const LoginScreen = () => {
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
-          <Image source={require('../../../assets/rideandhralogo.png')} style={styles.logo} />
-          <Text style={styles.title1}> Login/ Signup to Continue </Text>
+          <Image source={require('../../../assets/loginSCreenlogo.png')} style={styles.logo} />
+          <Text style={styles.title1}> Login / Signup to Continue </Text>
 
 
           {!otpSent ? (
@@ -168,8 +191,8 @@ const LoginScreen = () => {
               <TouchableOpacity style={styles.button} onPress={handleSendOtp}>
                 <Text style={styles.buttonText}>Send OTP</Text>
               </TouchableOpacity>
-              <Text style={{ fontSize: 12, color: 'gray', marginTop: 10, textAlign: 'center' }}>OTP will be sent to your phone number</Text>
-              <Text style={{ fontSize: 10, color: 'gray', marginTop: 30, textAlign: 'center' }}>By clicking on send OTP, you agree to our terms and conditions</Text>
+              <Text style={{ fontSize: 12, color: 'gray', marginTop: 30, textAlign: 'center' }}>OTP will be sent to your phone number</Text>
+              <Text style={{ fontSize: 10, color: 'gray', marginTop: 10, textAlign: 'center' }}>By clicking on send OTP, you agree to our terms and conditions</Text>
               <Text style={{ fontSize: 10, color: 'gray', marginTop: 5, textAlign: 'center' }}>Thanks for Choosing RideAndhra</Text>
               <Text style={{ fontSize: 10, color: 'gray', marginTop: 5, textAlign: 'center' }}>*T&C apply* </Text>
             </>
@@ -213,12 +236,10 @@ const styles = StyleSheet.create({
     backgroundColor: 'white',
   },
   logo: {
-    width: 1.25 * width,
-    height: 220,
+    width: 0.90 * width,
+    height: 120,
     resizeMode: 'contain',
     alignSelf: 'center',
-
-
   },
   title: {
     fontSize: 20,
@@ -228,10 +249,9 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   title1: {
-    fontSize: 20,
+    fontSize: 16,
     fontWeight: 'bold',
-    marginTop: 25,
-    marginBottom: 10,
+    marginBottom: 5,
     color: '#FF5722',
     textAlign: 'center',
   },

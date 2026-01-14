@@ -5,8 +5,9 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 import MapView, { PROVIDER_GOOGLE, Marker } from 'react-native-maps';
 import * as Location from 'expo-location';
+import { FontAwesome } from '@expo/vector-icons';
 import ProfileDrawer from '../../components/ProfileDrawer';
-// import { Feather } from '@expo/vector-icons';
+import { useLocationPermission } from '../../hooks/useLocationPermission';
 
 const { height } = Dimensions.get('window');
 
@@ -15,6 +16,7 @@ const HomeScreen = ({ navigation }: any) => {
   const [errorMsg, setErrorMsg] = useState(null);
   const [isLocationReady, setIsLocationReady] = useState(false);
   const [isDrawerVisible, setIsDrawerVisible] = useState(false);
+  const { requestLocationPermission } = useLocationPermission();
   // const { setAlert, updateRideStatus, currentRide } = useRideStore();
   // const { addNotification } = useNotificationStore();
 
@@ -37,9 +39,8 @@ const HomeScreen = ({ navigation }: any) => {
   useEffect(() => {
     (async () => {
       try {
-        let { status } = await Location.requestForegroundPermissionsAsync();
-        if (status !== 'granted') {
-          alert('Permission to access location was denied');
+        const hasPermission = await requestLocationPermission();
+        if (!hasPermission) {
           setIsLocationReady(true);
           return;
         }
@@ -68,8 +69,8 @@ const HomeScreen = ({ navigation }: any) => {
     }
     // Default to Hyderabad if location not available
     return {
-      latitude: 17.3850,
-      longitude: 78.4867,
+      latitude: 14.6824,
+      longitude: 77.6017,
       latitudeDelta: 0.0922,
       longitudeDelta: 0.0421,
     };
@@ -86,7 +87,7 @@ const HomeScreen = ({ navigation }: any) => {
         onRequestClose={() => setIsDrawerVisible(false)}
       >
         <View style={styles.drawerContainer}>
-          <ProfileDrawer onClose={() => setIsDrawerVisible(false)} location={location} />
+          <ProfileDrawer onClose={() => setIsDrawerVisible(false)} />
         </View>
       </Modal>
 
@@ -122,11 +123,11 @@ const HomeScreen = ({ navigation }: any) => {
 
       <View style={styles.headerContainer}>
         <TouchableOpacity style={styles.NotificationBell} onPress={() => setIsDrawerVisible(true)}>
-          <Text style={{ fontSize: 18 }}>🔔</Text>
+          <FontAwesome name="bell" size={18} color="#FF5722" />
         </TouchableOpacity>
         <TouchableOpacity style={styles.searchContainer} onPress={() => navigation.navigate('Search')}>
-          <Text style={{ color: '#999', fontSize: 20, marginRight: 8 }}>🔍</Text>
-          <Text style={styles.searchInput}>Where to?</Text>
+          <FontAwesome name="search" size={18} color="#9CA3AF" style={{ marginRight: 8 }} />
+          <Text style={styles.searchInput}>Where are you going ?</Text>
         </TouchableOpacity>
       </View>
 
@@ -144,14 +145,14 @@ const HomeScreen = ({ navigation }: any) => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: 'white',
+    backgroundColor: '#FFFFFF',
   },
   map: {
     flex: 1,
   },
   loadingContainer: {
     flex: 1,
-    backgroundColor: '#f3f4f6',
+    backgroundColor: '#ebedef',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -184,24 +185,21 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   NotificationBell: {
-    backgroundColor: 'white',
+    backgroundColor: '#FFFFFF',
     borderRadius: 25,
-    borderColor: 'white',
-
-
     padding: 12,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.1,
     shadowRadius: 4,
-    elevation: 55,
+    elevation: 5,
   },
   searchContainer: {
     flex: 1,
     marginLeft: 16,
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'white',
+    backgroundColor: '#FFFFFF',
     borderRadius: 25,
     paddingHorizontal: 12,
     shadowColor: '#000',
@@ -217,6 +215,7 @@ const styles = StyleSheet.create({
     flex: 1,
     paddingVertical: 12,
     fontSize: 16,
+    color: '#6B7280',
   },
   drawerContainer: {
     flex: 1,

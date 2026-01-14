@@ -3,6 +3,7 @@ import React, { useState } from 'react';
 import { View, Text, TextInput, StyleSheet, Pressable, FlatList } from 'react-native';
 import * as Location from 'expo-location';
 import { rideAPI } from '../../api/rideAPI';
+import { useLocationPermission } from '../../hooks/useLocationPermission';
 
 const BookARideScreen = () => {
   const [searchQuery, setSearchQuery] = useState('');
@@ -10,6 +11,7 @@ const BookARideScreen = () => {
   const [dropoffLocation, setDropoffLocation] = useState('');
   const [focusedInput, setFocusedInput] = useState(null);
   const [searchResults, setSearchResults] = useState([]);
+  const { requestLocationPermission } = useLocationPermission();
 
   const handleSearch = async (text) => {
     setSearchQuery(text);
@@ -33,9 +35,8 @@ const BookARideScreen = () => {
   };
 
   const handleGetCurrentLocation = async () => {
-    let { status } = await Location.requestForegroundPermissionsAsync();
-    if (status !== 'granted') {
-      console.error('Permission to access location was denied');
+    const hasPermission = await requestLocationPermission();
+    if (!hasPermission) {
       return;
     }
 
@@ -48,7 +49,7 @@ const BookARideScreen = () => {
 
   return (
     <View style={styles.container}>
-      <Text style={{ fontSize: 24, fontWeight: 'bold', marginBottom: 20 }}>Book A Ride</Text>
+      <Text style={{ fontSize: 24, fontWeight: 'bold', marginBottom: 20 }}>Request A Ride</Text>
       {focusedInput && (
         <View style={styles.searchContainer}>
           <TextInput

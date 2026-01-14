@@ -4,6 +4,8 @@ import { View, StyleSheet, Button, Alert } from 'react-native';
 import MapView, { PROVIDER_GOOGLE, Marker } from 'react-native-maps';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import * as Location from 'expo-location';
+import { useLocationPermission } from '../../hooks/useLocationPermission';
+import { GOOGLE_MAPS_API_KEY } from '../../config/constants';
 
 const MapSelectionScreen = ({ route, navigation }: any) => {
   const { pickup: initialPickup, dropoff: initialDropoff } = route.params;
@@ -16,13 +18,12 @@ const MapSelectionScreen = ({ route, navigation }: any) => {
     latitudeDelta: 0.0922,
     longitudeDelta: 0.0421,
   });
+  const { requestLocationPermission } = useLocationPermission();
 
   useEffect(() => {
     (async () => {
-      let { status } = await Location.requestForegroundPermissionsAsync();
-      console.log('Location permission status:', status);
-      if (status !== 'granted') {
-        Alert.alert('Permission Denied', 'Permission to access location was denied');
+      const hasPermission = await requestLocationPermission();
+      if (!hasPermission) {
         return;
       }
 
@@ -65,9 +66,32 @@ const MapSelectionScreen = ({ route, navigation }: any) => {
     }
   };
 
-  const handleConfirm = () => {
+  const handleConfirm = async () => {
     if (pickup && dropoff) {
-      navigation.navigate('Booking', { pickup, dropoff });
+      try {
+        // Reverse geocode both points to get addresses
+        const [pickupRes, dropoffRes] = await Promise.all([
+          fetch(`https://maps.googleapis.com/maps/api/geocode/json?latlng=${pickup.lat},${pickup.lng}&key=${GOOGLE_MAPS_API_KEY}`),
+          fetch(`https://maps.googleapis.com/maps/api/geocode/json?latlng=${dropoff.lat},${dropoff.lng}&key=${GOOGLE_MAPS_API_KEY}`)
+        ]);
+
+        const pickupData = await pickupRes.json();
+        const dropoffData = await dropoffRes.json();
+
+        const pickupAddress = pickupData.results[0]?.formatted_address || `${pickup.lat.toFixed(4)}, ${pickup.lng.toFixed(4)}`;
+        const dropoffAddress = dropoffData.results[0]?.formatted_address || `${dropoff.lat.toFixed(4)}, ${dropoff.lng.toFixed(4)}`;
+
+        navigation.navigate('Booking', {
+          pickup: { ...pickup, address: pickupAddress },
+          dropoff: { ...dropoff, address: dropoffAddress }
+        });
+      } catch (error) {
+        console.error('Reverse geocoding error:', error);
+        navigation.navigate('Booking', {
+          pickup: { ...pickup, address: 'Selected Point' },
+          dropoff: { ...dropoff, address: 'Selected Point' }
+        });
+      }
     }
   };
 

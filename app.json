@@ -1,38 +1,35 @@
 {
   "expo": {
-    "name": "frontend",
-    "slug": "frontend",
-    "version": "1.0.0",
+    "name": "Ride Andhra",
+    "slug": "ride-andhra-rider",
+    "version": "1.0.1",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
-    "newArchEnabled": true,
-    "splash": {
-      "image": "./assets/splash-icon.png",
-      "resizeMode": "contain",
-      "backgroundColor": "#ffffff"
-    },
     "ios": {
       "supportsTablet": true,
       "config": {
-        "googleMapsApiKey": "AIzaSyBvOkBwJcTjDqYqgqHqHqHqHqHqHqHqHqHq"
+        "googleMapsApiKey": "AIzaSyAcJpazQWf4j468g9DnxMsJZzjW0Yp0iSM"
       }
     },
     "android": {
-      "adaptiveIcon": {
-        "foregroundImage": "./assets/adaptive-icon.png",
-        "backgroundColor": "#ffffff"
-      },
-      "edgeToEdgeEnabled": true,
-      "package": "com.anonymous.frontend",
+      "userInterfaceStyle": "light",
+      "edgeToEdgeEnabled": false,
+      "package": "com.rideandhra.rider",
       "config": {
         "googleMaps": {
-          "apiKey": "AIzaSyBvOkBwJcTjDqYqgqHqHqHqHqHqHqHqHqHq"
+          "apiKey": "AIzaSyAcJpazQWf4j468g9DnxMsJZzjW0Yp0iSM"
         }
-      }
+      },
+      "versionCode": 2
     },
     "web": {
       "favicon": "./assets/favicon.png"
+    },
+    "extra": {
+      "eas": {
+        "projectId": "858b598e-9511-45c7-beb7-ae4c3e7b56c0"
+      }
     }
   }
 }

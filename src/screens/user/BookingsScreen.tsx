@@ -3,16 +3,16 @@ import { View, Text, FlatList, TouchableOpacity, StyleSheet, Image } from 'react
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { rideAPI } from '../../api/rideAPI';
 import { FontAwesome } from '@expo/vector-icons';
+import { StatusBar } from 'react-native';
 
 const BookingCard = ({ item, navigation }: any) => {
-  const getVehicleImage = (vehicleType: string) => {
-    if (vehicleType?.toLowerCase().includes('car')) {
-      return require('../../../assets/Ride.png'); // Replace with actual car image
-    }
-    if (vehicleType?.toLowerCase().includes('bike')) {
-      return require('../../../assets/Ride (1).png'); // Replace with actual bike image
-    }
-    return require('../../../assets/Ride.png'); // default image
+  const getVehicleIcon = (vehicleType: string): React.ComponentProps<typeof FontAwesome>['name'] => {
+    const type = vehicleType?.toLowerCase();
+    if (type?.includes('cab') || type?.includes('car')) return 'car';
+    if (type?.includes('bike_lite') || type?.includes('bike-lite')) return 'motorcycle';
+    if (type?.includes('bike')) return 'motorcycle';
+    if (type?.includes('auto')) return 'taxi';
+    return 'car';
   };
 
   return (
@@ -20,22 +20,22 @@ const BookingCard = ({ item, navigation }: any) => {
       <View style={styles.bookingCard}>
         <View style={styles.cardHeader}>
           <View>
-            <Text style={styles.rideType}>{item.driver?.vehicle_type} Ride</Text>
+            <Text style={styles.rideType}>{(item.vehicleType || 'Ride').replace(/_/g, ' ')}</Text>
             <Text style={styles.rideDate}>{
-              new Date(item.created_at).toLocaleDateString('en-US', { day: '2-digit', month: 'short', year: 'numeric' }) + ' • ' + 
-              new Date(item.created_at).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true })
+              new Date(item.createdAt).toLocaleDateString('en-US', { day: '2-digit', month: 'short', year: 'numeric' }) + ' • ' +
+              new Date(item.createdAt).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true })
             }</Text>
           </View>
           <View style={styles.rideStatusContainer}>
-            <Image source={getVehicleImage(item.driver?.vehicle_type)} style={styles.vehicleImage} />
-            <Text style={[styles.statusBadge, 
-              item.status === 'completed' ? styles.completedStatus :
+            <FontAwesome name={getVehicleIcon(item.vehicleType)} size={28} color="#FF5722" style={{ marginBottom: 8 }} />
+            <Text style={[styles.statusBadge,
+            item.status === 'completed' ? styles.completedStatus :
               item.status === 'cancelled' ? styles.cancelledStatus :
-              item.status === 'in_progress' ? styles.inProgressStatus :
-              item.status === 'accepted' ? styles.acceptedStatus :
-              styles.pendingStatus
+                item.status === 'in_progress' ? styles.inProgressStatus :
+                  item.status === 'accepted' ? styles.acceptedStatus :
+                    styles.pendingStatus
             ]}>
-              {item.status}
+              {item.status?.replace(/_/g, ' ')}
             </Text>
           </View>
         </View>
@@ -47,13 +47,13 @@ const BookingCard = ({ item, navigation }: any) => {
             <View style={styles.endPin} />
           </View>
           <View style={styles.addressContainer}>
-            <Text style={styles.address} numberOfLines={1}>{item.pickup_address}</Text>
-            <Text style={styles.address} numberOfLines={1}>{item.dropoff_address}</Text>
+            <Text style={styles.address} numberOfLines={1}>{item.pickupLocation || 'N/A'}</Text>
+            <Text style={styles.address} numberOfLines={1}>{item.dropoffLocation || 'N/A'}</Text>
           </View>
         </View>
 
         <View style={styles.cardFooter}>
-          <Text style={styles.rideFare}>₹{item.estimated_fare}</Text>
+          <Text style={styles.rideFare}>₹{item.finalFare || item.fare || '0.00'}</Text>
           <TouchableOpacity style={styles.reportButton}>
             <FontAwesome name="flag" size={16} color="#ef4444" />
             <Text style={styles.reportButtonText}>Report</Text>
@@ -69,9 +69,16 @@ const BookingsScreen = ({ navigation }: any) => {
 
   useEffect(() => {
     const fetchBookings = async () => {
-      const myBookings = await rideAPI.getMyBookings();
-      console.log('Fetched bookings:', myBookings);
-      setBookings(myBookings);
+      try {
+        const myBookings = await rideAPI.getMyBookings();
+        console.log('DEBUG: Fetched bookings count:', myBookings?.length);
+        if (myBookings && myBookings.length > 0) {
+          console.log('DEBUG: First booking data structure:', JSON.stringify(myBookings[0], null, 2));
+        }
+        setBookings(myBookings);
+      } catch (error) {
+        console.error('DEBUG: Error fetching bookings:', error);
+      }
     };
 
     fetchBookings();
@@ -79,11 +86,12 @@ const BookingsScreen = ({ navigation }: any) => {
 
   return (
     <SafeAreaView style={styles.container}>
+      <StatusBar barStyle="dark-content" backgroundColor="white" />
       <View style={styles.header}>
         <TouchableOpacity onPress={() => navigation.goBack()}>
           <Text style={styles.backButton}>←</Text>
         </TouchableOpacity>
-        <Text style={styles.headerTitle}>My Rides</Text>
+        <Text style={styles.headerTitle}>My History</Text>
       </View>
       <FlatList
         data={bookings}
@@ -98,33 +106,42 @@ const BookingsScreen = ({ navigation }: any) => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#f3f4f6',
+    backgroundColor: '#F3F4F6',
   },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
     padding: 16,
-    backgroundColor: 'white',
+    backgroundColor: '#FFFFFF',
     borderBottomWidth: 1,
-    borderBottomColor: '#e5e7eb',
+    borderBottomColor: '#E5E7EB',
   },
   backButton: {
     fontSize: 24,
     fontWeight: 'bold',
     marginRight: 16,
+    color: '#111827',
   },
   headerTitle: {
     fontSize: 20,
     fontWeight: 'bold',
+    color: '#111827',
   },
   listContainer: {
     padding: 16,
   },
   bookingCard: {
-    backgroundColor: 'white',
+    backgroundColor: '#FFFFFF',
     borderRadius: 12,
     padding: 16,
     marginBottom: 16,
+    borderWidth: 1,
+    borderColor: '#E5E7EB',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.08,
+    shadowRadius: 4,
+    elevation: 3,
   },
   cardHeader: {
     flexDirection: 'row',
@@ -134,19 +151,19 @@ const styles = StyleSheet.create({
   rideType: {
     fontSize: 16,
     fontWeight: 'bold',
+    color: '#111827',
   },
   rideDate: {
-    color: '#6b7280',
+    color: '#6B7280',
     fontSize: 12,
     marginVertical: 4,
   },
   rideStatusContainer: {
     alignItems: 'center',
   },
-  vehicleImage: {
-    width: 50,
-    height: 50,
-    resizeMode: 'contain',
+  vehicleEmojiIcon: {
+    fontSize: 24,
+    marginBottom: 4,
   },
   statusBadge: {
     fontSize: 12,
@@ -158,24 +175,24 @@ const styles = StyleSheet.create({
     textTransform: 'capitalize',
   },
   completedStatus: {
-    backgroundColor: '#dcfce7',
-    color: '#166534',
+    backgroundColor: '#D1FAE5',
+    color: '#065F46',
   },
   cancelledStatus: {
-    backgroundColor: '#fee2e2',
-    color: '#991b1b',
+    backgroundColor: '#FEE2E2',
+    color: '#991B1B',
   },
   inProgressStatus: {
-    backgroundColor: '#cce7f1',
-    color: '#0e5a85',
+    backgroundColor: '#DBEAFE',
+    color: '#1E40AF',
   },
   acceptedStatus: {
-    backgroundColor: '#dbeafe',
-    color: '#1e40af',
+    backgroundColor: '#E0E7FF',
+    color: '#4338CA',
   },
   pendingStatus: {
-    backgroundColor: '#fef9c3',
-    color: '#854d0e',
+    backgroundColor: '#FEF3C7',
+    color: '#92400E',
   },
   routeContainer: {
     flexDirection: 'row',
@@ -224,8 +241,9 @@ const styles = StyleSheet.create({
     marginTop: 16,
   },
   rideFare: {
-    fontSize: 16,
+    fontSize: 18,
     fontWeight: 'bold',
+    color: '#111827',
   },
   reportButton: {
     flexDirection: 'row',

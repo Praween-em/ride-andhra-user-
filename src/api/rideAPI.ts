@@ -50,8 +50,8 @@ export const rideAPI = {
     return response.data;
   },
 
-  getFare: async (distance: number, duration: number, vehicleType: string) => {
-    const response = await axiosClient.post('/rides/fare', { distance, duration, vehicleType });
+  getFare: async (distance: number, duration: number) => {
+    const response = await axiosClient.post('/rides/fare-estimate', { distance, duration });
     return response.data;
   },
 

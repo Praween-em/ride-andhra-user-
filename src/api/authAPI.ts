@@ -1,5 +1,10 @@
 import axiosClient from './axiosClient';
 
+export const sendOtp = async (phoneNumber: string): Promise<any> => {
+  const response = await axiosClient.post('/auth/send-otp', { phoneNumber });
+  return response.data;
+};
+
 export const verifyOtp = async (
   phoneNumber: string,
   otp: string,
@@ -8,8 +13,18 @@ export const verifyOtp = async (
   return response.data;
 };
 
+export const loginVerified = async (phoneNumber: string): Promise<{ accessToken: string; isNewUser: boolean; user?: any }> => {
+  const response = await axiosClient.post('/auth/login-verified', { phoneNumber });
+  return response.data;
+};
+
 export const updateUser = async (user: { id: string; name: string }): Promise<any> => {
   const response = await axiosClient.patch(`/users/${user.id}`, { name: user.name });
+  return response.data;
+};
+
+export const getMe = async (): Promise<any> => {
+  const response = await axiosClient.get('/users/me');
   return response.data;
 };
 

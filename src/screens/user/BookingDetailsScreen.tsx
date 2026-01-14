@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, ActivityIndicator, ScrollView, Image } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, ActivityIndicator, ScrollView, Image, Linking } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { FontAwesome } from '@expo/vector-icons';
 import { rideAPI } from '../../api/rideAPI';
@@ -25,10 +25,11 @@ const BookingDetailsScreen = ({ navigation, route }: any) => {
   }, [rideId]);
 
   const vehicleEmojis = {
-    cab: '🚗',
-    bike: '🏍️',
-    auto: '🛺',
-    'bike-lite': '🛵',
+    Cab: '🚗',
+    Bike: '🏍️',
+    Auto: '🛺',
+    BikeLite: '🛵',
+    Parcel: '📦',
   };
 
   if (loading) {
@@ -64,36 +65,46 @@ const BookingDetailsScreen = ({ navigation, route }: any) => {
         <View style={styles.card}>
           <View style={styles.cardHeader}>
             <View>
-              <Text style={styles.rideType}>{ride.vehicle_type} Ride</Text>
+              <Text style={styles.rideType}>{(ride.vehicleType || 'Ride').replace(/_/g, ' ')} Ride</Text>
               <Text style={styles.rideDate}>{
-                new Date(ride.created_at).toLocaleDateString('en-US', { day: '2-digit', month: 'short', year: 'numeric' }) + ' • ' + 
-                new Date(ride.created_at).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true })
+                new Date(ride.createdAt).toLocaleDateString('en-US', { day: '2-digit', month: 'short', year: 'numeric' }) + ' • ' +
+                new Date(ride.createdAt).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true })
               }</Text>
-              <Text style={styles.rideFare}>₹ {ride.estimated_fare} </Text>
+              <Text style={styles.rideFare}>₹ {ride.finalFare || ride.fare} </Text>
             </View>
             <View style={styles.rideStatusContainer}>
-              <Text style={styles.vehicleEmoji}>{vehicleEmojis[ride.vehicle_type as keyof typeof vehicleEmojis]}</Text>
-              <View style={[styles.statusBadge, 
-                ride.status === 'completed' ? styles.completedStatus :
+              <FontAwesome
+                name={
+                  ride.vehicleType?.toLowerCase().includes('cab') || ride.vehicleType?.toLowerCase().includes('car') ? 'car' :
+                    ride.vehicleType?.toLowerCase().includes('bike') ? 'motorcycle' :
+                      ride.vehicleType?.toLowerCase().includes('auto') ? 'taxi' :
+                        'car'
+                }
+                size={40}
+                color="#FF5722"
+                style={{ marginBottom: 8 }}
+              />
+              <View style={[styles.statusBadge,
+              ride.status === 'completed' ? styles.completedStatus :
                 ride.status === 'cancelled' ? styles.cancelledStatus :
-                ride.status === 'in_progress' ? styles.inProgressStatus :
-                ride.status === 'accepted' ? styles.acceptedStatus :
-                styles.pendingStatus
+                  ride.status === 'in_progress' ? styles.inProgressStatus :
+                    ride.status === 'accepted' ? styles.acceptedStatus :
+                      styles.pendingStatus
               ]}>
                 <Text style={[
                   ride.status === 'completed' ? styles.completedStatustext :
-                  ride.status === 'cancelled' ? styles.cancelledStatustext :
-                  ride.status === 'in_progress' ? styles.inProgressStatustext :
-                  ride.status === 'accepted' ? styles.acceptedStatustext :
-                  styles.pendingStatustext
-                ]}>{ride.status}</Text>
+                    ride.status === 'cancelled' ? styles.cancelledStatustext :
+                      ride.status === 'in_progress' ? styles.inProgressStatustext :
+                        ride.status === 'accepted' ? styles.acceptedStatustext :
+                          styles.pendingStatustext
+                ]}>{ride.status?.replace(/_/g, ' ')}</Text>
               </View>
             </View>
           </View>
 
           <View style={styles.addressDetails}>
             <Text style={styles.addressTitle}>Address details</Text>
-            <Text style={styles.rideId}>Ride ID #{ride.id.substring(0, 17)}</Text>
+            <Text style={styles.rideId}>Ride ID #{ride.id?.substring(0, 17)}</Text>
             <View style={styles.routeContainer}>
               <View style={styles.locationPinContainer}>
                 <View style={styles.startPin} />
@@ -101,14 +112,14 @@ const BookingDetailsScreen = ({ navigation, route }: any) => {
                 <View style={styles.endPin} />
               </View>
               <View style={styles.addressContainer}>
-                <Text style={styles.address}>{ride.pickup_address}</Text>
-                <Text style={styles.address}>{ride.dropoff_address}</Text>
+                <Text style={styles.address}>{ride.pickupLocation}</Text>
+                <Text style={styles.address}>{ride.dropoffLocation}</Text>
               </View>
             </View>
-            <Text style={styles.rideStats}>{ride.estimated_duration} mins • {ride.estimated_distance} kms (.est)</Text>
+            <Text style={styles.rideStats}>{ride.duration || 0} mins • {ride.distance || 0} kms (.est)</Text>
           </View>
 
-          <TouchableOpacity style={styles.helpContainer}>
+          <TouchableOpacity style={styles.helpContainer} onPress={() => Linking.openURL('tel:8374277617')}>
             <FontAwesome name="headphones" size={24} color="white" />
             <View style={styles.helpTextContainer}>
               <Text style={styles.helpTitle}>Contact Us</Text>
@@ -122,23 +133,21 @@ const BookingDetailsScreen = ({ navigation, route }: any) => {
           <Text style={styles.summaryTitle}>RIDE SUMMARY</Text>
           <View style={styles.fareRow}>
             <Text>Suggested Fare</Text>
-            <Text>₹{ride.estimated_fare}</Text>
+            <Text>₹{ride.fare}</Text>
           </View>
-          
-          <View style={styles.fareRow}> 
+
+          <View style={styles.fareRow}>
             <Text>Platfrom fee</Text>
-            <Text style={styles.pricezero} >₹0.00</Text>            
+            <Text style={styles.pricezero} >₹0.00</Text>
           </View>
           <View style={styles.fareRow}>
             <Text>Hidden Charges</Text>
-            <Text style={styles.pricezero} > ₹0.00</Text>            
+            <Text style={styles.pricezero} > ₹0.00</Text>
           </View>
-          
+
           <View style={styles.fareRow}>
             <Text style={styles.totalFare}>Total Fare</Text>
-            
-            <Text style={styles.totalFare}>₹{ride.estimated_fare}</Text>
-
+            <Text style={styles.totalFare}>₹{ride.finalFare || ride.fare}</Text>
           </View>
         </View>
 
@@ -151,32 +160,42 @@ const BookingDetailsScreen = ({ navigation, route }: any) => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#f3f4f6',
+    backgroundColor: '#F3F4F6',
   },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
     padding: 16,
-    backgroundColor: 'white',
+    backgroundColor: '#FFFFFF',
+    borderBottomWidth: 1,
+    borderBottomColor: '#E5E7EB',
   },
   backButton: {
     fontSize: 24,
     fontWeight: 'bold',
-
+    color: '#111827',
     marginRight: 16,
   },
   headerTitle: {
     fontSize: 20,
     fontWeight: 'bold',
+    color: '#111827',
   },
   content: {
     padding: 16,
   },
   card: {
-    backgroundColor: 'white',
+    backgroundColor: '#FFFFFF',
     borderRadius: 12,
     padding: 16,
     marginBottom: 16,
+    borderWidth: 1,
+    borderColor: '#E5E7EB',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.08,
+    shadowRadius: 4,
+    elevation: 3,
   },
   cardHeader: {
     flexDirection: 'row',
@@ -187,20 +206,21 @@ const styles = StyleSheet.create({
     fontSize: 18,
     fontWeight: 'bold',
     textTransform: 'capitalize',
+    color: '#111827',
   },
   rideDate: {
-    color: '#6b7280',
+    color: '#6B7280',
     marginVertical: 4,
   },
   pricezero: {
     color: 'red',
     textDecorationStyle: 'solid',
-    
+
   },
-  
+
   totalFare: {
     fontWeight: 'bold',
-    fontSize: 18,  
+    fontSize: 18,
     color: '#10b981',
   },
   rideFare: {
@@ -229,18 +249,16 @@ const styles = StyleSheet.create({
     backgroundColor: 'white',
   },
   cancelledStatus: {
-    
-    backgroundColor: '#white',
-
+    backgroundColor: 'white',
   },
   inProgressStatus: {
     backgroundColor: 'white',
   },
   acceptedStatus: {
-    backgroundColor: '#white',
+    backgroundColor: 'white',
   },
   pendingStatus: {
-    backgroundColor: 'White ',
+    backgroundColor: 'white',
   },
   completedStatustext: {
     color: 'green',
@@ -291,7 +309,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     textTransform: 'capitalize',
     fontSize: 14,
-  },  
+  },
 
   addressDetails: {
     borderTopWidth: 1,
@@ -301,6 +319,8 @@ const styles = StyleSheet.create({
   addressTitle: {
     fontWeight: 'bold',
     marginBottom: 8,
+    color: '#111827',
+    fontSize: 16,
   },
   rideId: {
     color: '#6b7280',
@@ -342,6 +362,8 @@ const styles = StyleSheet.create({
   },
   address: {
     marginBottom: 24,
+    color: '#374151',
+    fontSize: 14,
   },
   rideStats: {
     color: '#6b7280',
@@ -361,7 +383,7 @@ const styles = StyleSheet.create({
   },
   helpTitle: {
     fontWeight: 'bold',
-  
+
     fontSize: 16,
     color: 'white',
   },
@@ -371,12 +393,14 @@ const styles = StyleSheet.create({
   summaryTitle: {
     fontWeight: 'bold',
     marginBottom: 16,
+    color: '#111827',
+    fontSize: 16,
   },
   fareRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     marginBottom: 8,
-    
+
   },
 
   receiptButton: {

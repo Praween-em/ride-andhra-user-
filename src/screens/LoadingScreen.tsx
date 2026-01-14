@@ -4,8 +4,8 @@ import { View, ActivityIndicator, StyleSheet, Image } from 'react-native';
 const LoadingScreen = () => {
   return (
     <View style={styles.container}>
-      <Image source={require('../../assets/namelogorideandhra.png')} style={styles.logo} />
-      <ActivityIndicator size="large" style={{marginTop: 20}}/>
+      <Image source={require('../../assets/icon.png')} style={styles.logo} />
+      <ActivityIndicator size="large" style={{ marginTop: 20 }} />
     </View>
   );
 };

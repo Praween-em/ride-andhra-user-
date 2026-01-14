@@ -1,6 +1,5 @@
 import 'react-native-gesture-handler';
 import React, { useEffect } from 'react';
-import { NativeBaseProvider } from 'native-base';
 import AppNavigator from './src/navigation/AppNavigator';
 import { OTPWidget } from '@msg91comm/sendotp-react-native';
 import { MSG91_WIDGET_ID, MSG91_TOKEN_AUTH } from './src/config/constants';
@@ -13,9 +12,5 @@ export default function App() {
     console.log('MSG91 Widget Initialized');
   }, []);
 
-  return (
-    <NativeBaseProvider>
-      <AppNavigator />
-    </NativeBaseProvider>
-  );
+  return <AppNavigator />;
 }

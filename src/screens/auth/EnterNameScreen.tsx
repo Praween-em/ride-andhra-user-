@@ -21,9 +21,10 @@ const EnterNameScreen = () => {
   const handleContinue = async () => {
     if (name.trim() && user) {
       try {
-        const updatedUser = await updateUser({ ...user, name });
-        // Ensure accessToken is preserved from the current user state
-        setUser({ ...updatedUser, accessToken: user.accessToken });
+        const updatedUser = await updateUser({ id: user.id, name: name.trim() });
+        // setUser will update state and AsyncStorage, triggering AppNavigator to switch stacks
+        setUser({ ...user, name: name.trim(), isNewUser: false });
+        console.log('Name updated successfully:', name.trim());
       } catch (error) {
         console.error('Error updating user name:', error);
       }

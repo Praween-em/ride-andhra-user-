@@ -29,17 +29,26 @@ const UserNavigator = () => {
 
     socket.on(rideChannel, (data: any) => {
       console.log('Ride update received:', data);
-      if (data.status === 'ACCEPTED' || data.type === 'RIDE_ACCEPTED') {
+
+      const status = (data.status || data.type || '').toUpperCase();
+      const driverData = data.driver || {
+        name: data.driverName,
+        vehicle_model: data.vehicleModel,
+        vehicle_number: data.vehiclePlateNumber,
+        rating: data.driverRating
+      };
+
+      if (status === 'ACCEPTED' || status === 'RIDE_ACCEPTED') {
         setAlert({
           type: 'RIDE_ACCEPTED',
           title: 'Ride Confirmed! 🚕',
-          message: `Your ride has been accepted by ${data.driver?.name || 'a driver'}.`,
+          message: `Your ride has been accepted by ${driverData?.name || 'a driver'}.`,
           data: data
         });
-        updateRideStatus('ACCEPTED', data.driver);
+        updateRideStatus('ACCEPTED', driverData);
         // Navigate back to Home (Map) to show the modal overlay
         navigation.navigate('App');
-      } else if (data.type === 'DRIVER_ARRIVED') {
+      } else if (status === 'ARRIVED' || status === 'DRIVER_ARRIVED') {
         setAlert({
           type: 'DRIVER_ARRIVED',
           title: 'Driver Arrived! 📍',
@@ -47,10 +56,12 @@ const UserNavigator = () => {
           data: data
         });
         updateRideStatus('ARRIVED');
-      } else if (data.type === 'RIDE_STARTED') {
+      } else if (status === 'STARTED' || status === 'IN_PROGRESS' || status === 'RIDE_STARTED') {
         updateRideStatus('STARTED');
-      } else if (data.type === 'RIDE_COMPLETED') {
+      } else if (status === 'COMPLETED' || status === 'RIDE_COMPLETED') {
         updateRideStatus('COMPLETED');
+      } else if (status === 'CANCELLED' || status === 'RIDE_CANCELLED') {
+        updateRideStatus('CANCELLED');
       }
     });
 
@@ -73,7 +84,7 @@ const UserNavigator = () => {
     <>
       <Stack.Navigator>
         <Stack.Screen name="App" component={UserTabNavigator} options={{ headerShown: false }} />
-        <Stack.Screen name="Search" component={SearchScreen} options={{ title: 'Book a Ride' }} />
+        <Stack.Screen name="Search" component={SearchScreen} options={{ title: 'Create a Ride' }} />
         <Stack.Screen name="MapSelection" component={MapSelectionScreen} options={{ title: 'Select Locations' }} />
         <Stack.Screen name="Booking" component={BookingScreen} options={{ title: 'Booking Details' }} />
         <Stack.Screen name="BookingDetails" component={BookingDetailsScreen} options={{ headerShown: false }} />

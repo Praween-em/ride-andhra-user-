@@ -1,16 +1,18 @@
 
 import { create } from 'zustand';
 import { getRating } from '../api/authAPI';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 
 // Define the shape of the user object
 interface User {
   id: string;
   name: string;
   phoneNumber: string;
-  role: 'user';
+  role: 'rider' | 'driver' | 'admin';
   accessToken?: string;
   rating?: number; // Add rating property
   rider_pin?: string; // Add rider_pin property
+  isNewUser?: boolean; // Add isNewUser property
 }
 
 // Define the shape of the store
@@ -25,8 +27,18 @@ interface UserState {
 
 const useUserStore = create<UserState>((set, get) => ({
   user: null, // Initially, no user is logged in
-  setUser: (user) => set({ user }),
-  clearUser: () => set({ user: null }),
+  setUser: (user) => {
+    set({ user });
+    AsyncStorage.setItem('user', JSON.stringify(user)).catch(err =>
+      console.error('Failed to save user to storage', err)
+    );
+  },
+  clearUser: () => {
+    set({ user: null });
+    AsyncStorage.removeItem('user').catch(err =>
+      console.error('Failed to remove user from storage', err)
+    );
+  },
   fetchUserRating: async () => {
     const currentUser = get().user;
     if (currentUser) {

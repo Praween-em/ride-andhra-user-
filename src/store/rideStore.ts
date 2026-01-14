@@ -38,7 +38,11 @@ const useRideStore = create<RideState>((set) => ({
   updateRideStatus: (status, driverDetails) =>
     set((state) => ({
       currentRide: state.currentRide
-        ? { ...state.currentRide, status, driver: driverDetails || state.currentRide.driver }
+        ? {
+          ...state.currentRide,
+          status: status.toUpperCase() as Ride['status'],
+          driver: driverDetails || state.currentRide.driver
+        }
         : null,
     })),
   setAlert: (alert) => set({ activeAlert: alert }),
